@@ -13,6 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+#include <category/core/assert.h>
 #include <category/core/backtrace.hpp>
 #include <category/core/config.hpp>
 
@@ -70,10 +71,13 @@ namespace detail
 
         [[nodiscard]] constexpr value_type *allocate(size_t const n)
         {
-            auto *newp = p + sizeof(value_type) * n;
-            assert(size_t(newp - buffer.data()) <= buffer.size());
+            // Validate capacity before any pointer arithmetic: forming a
+            // pointer past one-past-the-end of the buffer is undefined
+            // behavior, even if it is never dereferenced
+            size_t const remaining = buffer.size() - size_t(p - buffer.data());
+            MONAD_ASSERT(n <= remaining / sizeof(value_type));
             auto *ret = reinterpret_cast<value_type *>(p);
-            p = newp;
+            p += sizeof(value_type) * n;
             return ret;
         }
 
